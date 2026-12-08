@@ -1,0 +1,7 @@
+name = "tinhbatluc-admin"
+main = "src/index.js"
+compatibility_date = "2026-12-08"
+
+[[kv_namespaces]]
+binding = "TBL_ADMIN"
+id = "77caf158abdd48c6bbe706a7a09830be"

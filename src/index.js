@@ -43,7 +43,7 @@ async function revokeKey(id){if(!confirm('Thu hồi KEY này?'))return;try{await
       const days = Number(body.days);
       if (!user || !Number.isInteger(days) || days < 0 || days > 3650) return json({ error: "Tên người dùng hoặc thời hạn không hợp lệ." }, 400);
       const bytes = crypto.getRandomValues(new Uint8Array(20));
-      const key = "TBL-KEY-" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+      const key = "SASUKE-KEY-" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
       const id = crypto.randomUUID();
       const item = { id, key, user, revoked: false, createdAt: Date.now(), durationDays: days, activatedAt: null, expiresAt: null, deviceId: null };
       await env.TBL_ADMIN.put("key:" + key, JSON.stringify(item));

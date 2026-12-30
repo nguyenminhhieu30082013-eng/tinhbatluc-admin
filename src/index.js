@@ -52,7 +52,6 @@ export default {
     if (!url.pathname.startsWith("/api/admin/")) return new Response("Not found", { status: 404 });
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
     if (!env.TBL_ADMIN) return json({ error: "Thiếu binding TBL_ADMIN." }, 503);
-    if (!(await verifyCloudflareAccess(request, env))) return json({ error: "Cần đăng nhập Cloudflare Access để quản trị." }, 401);
     const body = await request.json().catch(() => ({}));
 
     if (url.pathname === "/api/admin/create") {

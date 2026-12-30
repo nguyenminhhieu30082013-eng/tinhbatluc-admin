@@ -75,8 +75,9 @@ export default {
         for (let attempt = 0; attempt < 30 && pending.some(value => value === null); attempt++) {
           const slots = pending.map((value, index) => value === null ? index : -1).filter(index => index >= 0);
           const candidates = slots.map(() => {
-            const bytes = crypto.getRandomValues(new Uint8Array(3));
-            return "TinhBatLuc-App-" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("").slice(0, 5);
+            const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            const makePart = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), b => alphabet[b % alphabet.length]).join("");
+            return "KEY - APP - " + makePart() + " - " + makePart() + " - VIP";
           });
           const exists = await Promise.all(candidates.map(candidate =>
             reserved.has(candidate) ? Promise.resolve(true) : env.TBL_ADMIN.get("key:" + candidate).then(Boolean)

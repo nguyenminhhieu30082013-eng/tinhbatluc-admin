@@ -39,19 +39,41 @@ export default {
     }
 
     if (url.pathname === "/api/admin/list") {
-      const keys = [];
-      let cursor;
-      do {
-        const page = await env.TBL_ADMIN.list({ prefix: "id:", cursor, limit: 1000 });
-        for (const entry of page.keys) {
-          const raw = await env.TBL_ADMIN.get(entry.name);
-          if (!raw) continue;
-          const item = JSON.parse(raw);
-          keys.push({ id: item.id, key: item.key, user: item.user, revoked: Boolean(item.revoked), createdAt: item.createdAt || null, durationDays: Number(item.durationDays) || 0, duration: Number(item.duration) || 0, durationUnit: item.durationUnit || "days", durationMs: Number(item.durationMs) || 0, activatedAt: item.activatedAt || null, expiresAt: item.expiresAt || null, deviceBound: Boolean(item.deviceId) });
-        }
-        cursor = page.list_complete ? undefined : page.cursor;
-      } while (cursor);
-      return json({ keys });
+      // Read both canonical id: records and older key: records from the same KV.
+      // This keeps existing KEY data visible after switching to the new admin UI.
+      const records = new Map();
+      for (const prefix of ["id:", "key:"]) {
+        let cursor;
+        do {
+          const page = await env.TBL_ADMIN.list({ prefix, cursor, limit: 1000 });
+          for (const entry of page.keys) {
+            const raw = await env.TBL_ADMIN.get(entry.name);
+            if (!raw) continue;
+            let item;
+            try { item = JSON.parse(raw); } catch { continue; }
+            if (!item || typeof item !== "object") continue;
+            const key = String(item.key || (prefix === "key:" ? entry.name.slice(4) : ""));
+            if (!key) continue;
+            const id = String(item.id || key);
+            const normalized = {
+              id, key,
+              user: String(item.user || item.username || item.owner || "Người dùng"),
+              revoked: Boolean(item.revoked),
+              createdAt: item.createdAt || item.created_at || null,
+              durationDays: Number(item.durationDays ?? item.duration_days) || 0,
+              duration: Number(item.duration) || 0,
+              durationUnit: item.durationUnit || item.duration_unit || "days",
+              durationMs: Number(item.durationMs ?? item.duration_ms) || 0,
+              activatedAt: item.activatedAt || item.activated_at || null,
+              expiresAt: item.expiresAt || item.expires_at || null,
+              deviceBound: Boolean(item.deviceId || item.device_id)
+            };
+            records.set(key, normalized);
+          }
+          cursor = page.list_complete ? undefined : page.cursor;
+        } while (cursor);
+      }
+      return json({ keys: Array.from(records.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) });
     }
 
     if (url.pathname === "/api/admin/revoke") {

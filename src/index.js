@@ -1,5 +1,5 @@
 async function verifyCloudflareAccess(request, env) {
-  const team = String(env.ACCESS_TEAM_DOMAIN || "").trim().replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+  const team = String(env.ACCESS_TEAM_DOMAIN || "").trim().replace("https://", "").replace("http://", "").replace(/\/+$/, "");
   const audience = String(env.ACCESS_AUD || "").trim();
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!team || !audience || !token) return false;

@@ -104,7 +104,8 @@ label:nth-of-type(2){animation-delay:.12s}label:nth-of-type(3){animation-delay:.
 <body>
 <canvas id="sky"></canvas>
 <main>
-<header><div class="brand"><h1>TinhBatLuc</h1><span class="wing" aria-hidden="true">🪽</span></div><p>Trung tâm quản lý Key (bản xem thử, dữ liệu giả)</p></header>
+<header><div class="brand"><h1>TinhBatLuc</h1><span class="wing" aria-hidden="true">🪽</span></div><p>Trung tâm quản lý Key · Dữ liệu máy chủ</p></header>
+<section class="box" style="margin-bottom:14px"><label>Mã quản trị ADMIN_TOKEN<input id="adminToken" type="password" autocomplete="current-password" placeholder="Nhập ADMIN_TOKEN"></label><div class="row"><button id="connect" class="go" style="margin-top:0">Kết nối kho KEY</button><button id="disconnect">Ngắt kết nối</button></div><p id="connection" role="status" style="margin-top:8px">Chưa kết nối máy chủ.</p></section>
 <section class="stats">
 <div class="box"><b id="sAll">0</b><span>Tổng số Key</span></div>
 <div class="box"><b id="sOn">0</b><span>Đang hoạt động</span></div>
@@ -119,64 +120,47 @@ label:nth-of-type(2){animation-delay:.12s}label:nth-of-type(3){animation-delay:.
 </section>
 <section class="view">
 <input id="find" placeholder="Tìm Key" aria-label="Tìm Key">
-<div class="row"><button id="copyAll">Sao chép tất cả</button><button id="save">Tải danh sách .txt</button></div>
+<div class="row"><button id="copyAll">Sao chép tất cả</button><button id="save">Tải danh sách .txt</button><button id="refresh">Làm mới</button></div>
 <ul id="list"></ul>
 </section>
 </main>
 <div id="toast" role="status"></div>
 <script>
-const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
 const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const rnd=()=>CH[crypto.getRandomValues(new Uint8Array(1))[0]%32];
-const newKey=()=>'TBL-'+[0,1,2].map(()=>Array.from({length:4},rnd).join('')).join('-');
-/* Thay mảng này và các thao tác bên dưới bằng API thật của bạn */
-let keys=[0,1,2].map(i=>({k:newKey(),t:'7 Ngày',on:i<2}));
-let tm;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('on'),1800)};
-function count(el,to){const from=+el.textContent,s=performance.now();(function f(n){const p=calm?1:Math.min((n-s)/600,1);el.textContent=Math.round(from+(to-from)*p);if(p<1)requestAnimationFrame(f)})(s)}
-function stats(){const on=keys.filter(x=>x.on).length;count($('#sAll'),keys.length);count($('#sOn'),on);count($('#sOff'),keys.length-on)}
-function scramble(el,text){if(calm)return el.textContent=text;let i=0;const id=setInterval(()=>{el.textContent=[...text].map((c,j)=>j<i||c==='-'?c:rnd()).join('');if(i++>text.length)clearInterval(id)},35)}
-const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('Đã sao chép'),()=>toast('Không sao chép được'));
+const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let keys=[],connected=false,tm;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('on'),2200)};
+const auth=()=>({'Content-Type':'application/json','Authorization':'Bearer '+$('#adminToken').value.trim()});
+async function api(path,data={}){const r=await fetch(path,{method:'POST',headers:auth(),body:JSON.stringify(data)});const d=await r.json().catch(()=>({error:'Máy chủ trả dữ liệu không hợp lệ.'}));if(!r.ok)throw Error(d.error||'Yêu cầu thất bại ('+r.status+')');return d}
+function setConnection(msg,ok=false){$('#connection').textContent=msg;$('#connection').style.color=ok?'#249b68':'var(--bad)'}
+function isActive(k){return !k.revoked&&!(k.expiresAt&&k.expiresAt<=Date.now())}
+function remaining(k){if(k.revoked)return 'Đã thu hồi';if(k.expiresAt){const ms=k.expiresAt-Date.now();if(ms<=0)return 'Đã hết hạn';const min=Math.ceil(ms/60000);if(min<60)return 'Còn '+min+' phút';const h=Math.ceil(min/60);if(h<24)return 'Còn '+h+' giờ';return 'Còn '+Math.ceil(h/24)+' ngày'}if(!k.durationMs)return 'Không giới hạn';if(!k.activatedAt)return 'Bắt đầu tính hạn khi kích hoạt';return 'Đang hoạt động'}
+function stats(){const active=keys.filter(isActive).length;[['#sAll',keys.length],['#sOn',active],['#sOff',keys.filter(k=>k.revoked).length]].forEach(([sel,n])=>{const el=$(sel);el.textContent=n;el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump')})}
+function copy(t){if(!t)return toast('Không có KEY để sao chép');navigator.clipboard.writeText(t).then(()=>toast('Đã sao chép'),()=>toast('Trình duyệt không cho phép sao chép'))}
 function btn(txt,fn){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;return b}
-function render(fresh=0){
-const q=$('#find').value.toUpperCase(),ul=$('#list');ul.textContent='';
-keys.filter(x=>x.k.includes(q)).forEach((x,i)=>{
-const li=document.createElement('li'),a=document.createElement('div'),b=document.createElement('div'),c=document.createElement('code'),s=document.createElement('small');
-li.className=x.on?'':'dead';li.style.animationDelay=Math.min(i*60,600)+'ms';
-s.textContent=x.t+' • '+(x.on?'Đang hoạt động':'Đã thu hồi');a.append(c,s);
-b.append(btn('Chép',()=>copy(x.k)));
-if(x.on)b.append(btn('Thu hồi',()=>{li.classList.add('out');setTimeout(()=>{x.on=false;stats();render();toast('Đã thu hồi Key')},400)}));
-li.append(a,b);ul.append(li);
-i<fresh?scramble(c,x.k):c.textContent=x.k});
-if(!ul.children.length)ul.textContent='Không có Key phù hợp.'}
+function render(fresh=0){const q=$('#find').value.trim().toLowerCase(),ul=$('#list');ul.textContent='';const shown=keys.filter(k=>(k.key||'').toLowerCase().includes(q)||(k.user||'').toLowerCase().includes(q));shown.forEach((k,i)=>{const li=document.createElement('li'),a=document.createElement('div'),b=document.createElement('div'),c=document.createElement('code'),sm=document.createElement('small');li.className=isActive(k)?'':'dead';li.style.animationDelay=Math.min(i*45,500)+'ms';c.textContent=k.key;sm.textContent=(k.user||'Người dùng')+' · '+remaining(k)+(k.activatedAt?' · Đã kích hoạt':' · Chưa kích hoạt');a.append(c,sm);b.append(btn('Chép',()=>copy(k.key)));if(!k.revoked){b.append(btn('Thu hồi',()=>revoke(k.id,k.key)))}li.append(a,b);ul.append(li);if(i<fresh)scramble(c,k.key)});if(!ul.children.length)ul.textContent='Không có KEY phù hợp.';stats()}
+function scramble(el,text){if(calm){el.textContent=text;return}let i=0;const id=setInterval(()=>{el.textContent=[...text].map((c,j)=>j<i||c==='-'?c:CH[Math.random()*CH.length|0]).join('');if(i++>text.length){clearInterval(id);el.textContent=text}},28)}
+async function refresh(){if(!connected)return;try{const d=await api('/api/admin/list');keys=Array.isArray(d.keys)?d.keys:[];render();setConnection('Đã kết nối máy chủ · '+keys.length+' KEY trong kho.',true)}catch(e){setConnection(e.message);throw e}}
+async function connect(){const token=$('#adminToken').value.trim();if(!token)return setConnection('Vui lòng nhập ADMIN_TOKEN.');try{await refresh();toast('Đã kết nối kho KEY')}catch(e){connected=false}}
+$('#connect').onclick=async()=>{connected=true;try{await connect()}catch{}};
+$('#disconnect').onclick=()=>{connected=false;keys=[];render();setConnection('Đã ngắt kết nối.');toast('Đã ngắt kết nối')};
+async function issueOne(duration,unit){return api('/api/admin/create',{user:'Tịnh Bất Lực',duration,unit})}
+$('#make').onclick=async()=>{if(!connected)return toast('Hãy kết nối kho KEY trước');const d=Number($('#dur').value),qty=Number($('#qty').value),unitMap={'Phút':'minutes','Giờ':'hours','Ngày':'days','Tuần':'weeks','Tháng':'months'},unit=unitMap[$('#unit').value];if(!Number.isInteger(d)||d<0||d>52560000)return toast('Thời hạn không hợp lệ');if(!Number.isInteger(qty)||qty<1||qty>100)return toast('Số lượng phải từ 1 đến 100');const go=$('#make');go.classList.add('busy');try{const created=[];for(let i=0;i<qty;i++){const result=await issueOne(d,unit);created.push(result.key)}await refresh();tab(1);render(created.length);toast('Đã phát hành '+created.length+' KEY trên máy chủ');if(created.length)copy(created.join('\n'));burst(go)}catch(e){toast('Lỗi: '+e.message);try{await refresh()}catch{}}finally{go.classList.remove('busy')}};
+async function revoke(id,key){if(!confirm('Thu hồi KEY '+key+' trên máy chủ?'))return;try{await api('/api/admin/revoke',{id});await refresh();toast('Đã thu hồi KEY trên máy chủ')}catch(e){toast('Không thu hồi được: '+e.message)}}
+$('#find').oninput=()=>render();$('#refresh').onclick=async()=>{try{await refresh();toast('Đã tải lại kho KEY')}catch(e){toast(e.message)}};
+$('#copyAll').onclick=()=>copy(keys.filter(isActive).map(k=>k.key).join('\n'));
+$('#save').onclick=()=>{const rows=keys.map(k=>`${k.key} | ${k.revoked?'Đã thu hồi':isActive(k)?'Đang hoạt động':'Đã hết hạn'} | ${k.expiresAt?new Date(k.expiresAt).toLocaleString('vi-VN'):'Không giới hạn'}`);const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tinhbatluc-keys.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Đã tải danh sách KEY')};
 function tab(n){$('#pill').style.transform=`translateX(${n*100}%)`;document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===n));document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n))}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab(+b.dataset.t);render()});
-$('#make').onclick=()=>{const n=Math.min(100,Math.max(1,parseInt($('#qty').value)||1)),d=Math.max(0,parseInt($('#dur').value)||0);
-const t=d?d+' '+$('#unit').value:'Không giới hạn';
-keys.unshift(...Array.from({length:n},()=>({k:newKey(),t,on:true})));$('#find').value='';stats();tab(1);render(n);toast(`Đã phát hành ${n} Key`)};
-$('#find').oninput=()=>render();
-$('#copyAll').onclick=()=>copy(keys.map(x=>x.k).join('\n'));
-$('#save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([keys.map(x=>x.k).join('\n')]));a.download='tbl-keys.txt';a.click()};
 addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='ripple';s.style.left=e.clientX-r.left+'px';s.style.top=e.clientY-r.top+'px';b.append(s);setTimeout(()=>s.remove(),600)});
 const cv=$('#sky'),g=cv.getContext('2d'),dots=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*3+1,v:Math.random()*.0008+.0003}));
-function sky(){cv.width=innerWidth;cv.height=innerHeight;g.fillStyle=getComputedStyle(document.body).getPropertyValue('--a');g.globalAlpha=.3;
-dots.forEach(d=>{d.y=(d.y-d.v+1)%1;g.beginPath();g.arc(d.x*cv.width+Math.sin(d.y*20)*12,d.y*cv.height,d.r,0,7);g.fill()});if(!calm)requestAnimationFrame(sky)}
-sky();stats();render();
-/* pháo sáng */
-function burst(el){if(calm)return;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
-for(let i=0;i<36;i++){const d=document.createElement('i'),a=i/36*7,l=60+Math.random()*130;d.className='spark';d.style.left=x+'px';d.style.top=y+'px';d.style.background=['var(--a)','var(--b)','var(--gold)'][i%3];document.body.append(d);
-d.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*l}px,${Math.sin(a)*l+40}px) scale(0)`,opacity:0}],{duration:900,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=()=>d.remove()}}
-const go=$('#make'),issue=go.onclick;
-go.onclick=()=>{if(calm)return issue();go.classList.add('busy');setTimeout(()=>{go.classList.remove('busy');burst(go);issue();document.querySelectorAll('.stats b').forEach(b=>{b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')})},700)};
-/* khung nghiêng theo tay */
-document.querySelectorAll('.stats .box').forEach(c=>{c.style.animationFillMode='backwards';c.onpointermove=e=>{if(calm)return;const r=c.getBoundingClientRect();c.style.transform=`perspective(400px) rotateY(${(e.clientX-r.left-r.width/2)/4}deg) rotateX(${(r.height/2-e.clientY+r.top)/4}deg)`};c.onpointerleave=c.onpointerup=()=>c.style.transform=''});
+function sky(){cv.width=innerWidth;cv.height=innerHeight;g.fillStyle=getComputedStyle(document.body).getPropertyValue('--a');g.globalAlpha=.3;dots.forEach(d=>{d.y=(d.y-d.v+1)%1;g.beginPath();g.arc(d.x*cv.width+Math.sin(d.y*20)*12,d.y*cv.height,d.r,0,7);g.fill()});if(!calm)requestAnimationFrame(sky)}sky();
+function burst(el){if(calm)return;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;for(let i=0;i<36;i++){const d=document.createElement('i'),a=i/36*Math.PI*2,l=60+Math.random()*130;d.className='spark';d.style.left=x+'px';d.style.top=y+'px';d.style.background=['var(--a)','var(--b)','var(--gold)'][i%3];document.body.append(d);d.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*l}px,${Math.sin(a)*l+40}px) scale(0)`,opacity:0}],{duration:900,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=()=>d.remove()}}
+let last=0;function fx(x,y,size,time){if(calm)return;const d=document.createElement('i');d.className='spark';d.style.left=x-4+'px';d.style.top=y-4+'px';d.style.background=['var(--a)','var(--b)','var(--gold)'][Math.random()*3|0];document.body.append(d);d.animate([{opacity:.9,transform:'none'},{opacity:0,transform:`translateY(24px) scale(${size})`}],{duration:time,easing:'ease-out'}).onfinish=()=>d.remove()}
+addEventListener('pointermove',e=>{if(e.timeStamp-last>35){last=e.timeStamp;fx(e.clientX,e.clientY,.1,600)}});addEventListener('pointerdown',e=>fx(e.clientX,e.clientY,9,500));
+document.querySelectorAll('.stats .box').forEach(c=>{c.onpointermove=e=>{if(calm)return;const r=c.getBoundingClientRect();c.style.transform=`perspective(400px) rotateY(${(e.clientX-r.left-r.width/2)/4}deg) rotateX(${(r.height/2-e.clientY+r.top)/4}deg)`};c.onpointerleave=c.onpointerup=()=>c.style.transform=''});
 
-
-/* vệt sáng theo ngón tay + sóng khi chạm */
-let last=0;
-function fx(x,y,size,time){if(calm)return;const d=document.createElement('i');d.className='spark';d.style.left=x-4+'px';d.style.top=y-4+'px';d.style.background=['var(--a)','var(--b)','var(--gold)'][Math.random()*3|0];document.body.append(d);
-d.animate([{opacity:.9,transform:'none'},{opacity:0,transform:`translateY(24px) scale(${size})`}],{duration:time,easing:'ease-out'}).onfinish=()=>d.remove()}
-addEventListener('pointermove',e=>{if(e.timeStamp-last>35){last=e.timeStamp;fx(e.clientX,e.clientY,.1,600)}});
-addEventListener('pointerdown',e=>fx(e.clientX,e.clientY,9,500));
 </script>
 </body>
 </html>

@@ -70,26 +70,43 @@ async function revoke(id,key){if(!confirm('Thu hồi KEY '+key+' trên máy ch�
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       const created = [];
       const reserved = new Set();
-      for (let i = 0; i < quantity; i++) {
-        let key = "";
-        for (let attempt = 0; attempt < 30; attempt++) {
-          const bytes = crypto.getRandomValues(new Uint8Array(5));
-          const suffix = Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
-          const candidate = "TinhBatLuc-App-" + suffix;
-          if (!reserved.has(candidate) && !(await env.TBL_ADMIN.get("key:" + candidate))) {
-            key = candidate;
-            reserved.add(key);
-            break;
-          }
+      // Check candidate keys concurrently in small batches to avoid slow serial KV reads.
+      for (let offset = 0; offset < quantity; offset += 10) {
+        const batchSize = Math.min(10, quantity - offset);
+        let pending = Array.from({ length: batchSize }, () => null);
+        for (let attempt = 0; attempt < 30 && pending.some(value => value === null); attempt++) {
+          const slots = pending.map((value, index) => value === null ? index : -1).filter(index => index >= 0);
+          const candidates = slots.map(() => {
+            const bytes = crypto.getRandomValues(new Uint8Array(5));
+            return "TinhBatLuc-App-" + Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
+          });
+          const exists = await Promise.all(candidates.map(candidate =>
+            reserved.has(candidate) ? Promise.resolve(true) : env.TBL_ADMIN.get("key:" + candidate).then(Boolean)
+          ));
+          slots.forEach((slot, index) => {
+            const candidate = candidates[index];
+            if (!exists[index] && !reserved.has(candidate)) {
+              pending[slot] = candidate;
+              reserved.add(candidate);
+            }
+          });
         }
-        if (!key) return json({ error: "Không tạo đủ KEY duy nhất. Vui lòng thử lại." }, 503);
-        const id = crypto.randomUUID();
-        created.push({ id, key, user, revoked: false, createdAt: Date.now(), duration, durationUnit: unit, durationMs, durationDays, activatedAt: null, expiresAt: null, deviceId: null });
+        if (pending.some(value => value === null)) {
+          return json({ ok: false, error: "Không tạo đủ KEY duy nhất sau nhiều lần thử. Vui lòng bấm tạo lại." }, 503);
+        }
+        for (const key of pending) {
+          const id = crypto.randomUUID();
+          created.push({ id, key, user, revoked: false, createdAt: Date.now(), duration, durationUnit: unit, durationMs, durationDays, activatedAt: null, expiresAt: null, deviceId: null });
+        }
       }
-      await Promise.all(created.flatMap(item => [
-        env.TBL_ADMIN.put("key:" + item.key, JSON.stringify(item)),
-        env.TBL_ADMIN.put("id:" + item.id, JSON.stringify(item))
-      ]));
+      try {
+        await Promise.all(created.flatMap(item => [
+          env.TBL_ADMIN.put("key:" + item.key, JSON.stringify(item)),
+          env.TBL_ADMIN.put("id:" + item.id, JSON.stringify(item))
+        ]));
+      } catch (error) {
+        return json({ ok: false, error: "Không lưu được KEY vào kho dữ liệu. Kiểm tra KV TBL_ADMIN rồi thử lại.", detail: String(error && error.message || error) }, 503);
+      }
       return json({ ok: true, key: created[0].key, keys: created, count: created.length });
     }
 

@@ -4,6 +4,11 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // Enforce HTTPS for every Admin/API request; never serve the panel over plaintext HTTP.
+    if (url.protocol !== "https:") {
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 301);
+    }
     if (request.method === "OPTIONS") return new Response(null, { headers: { "Access-Control-Allow-Origin": url.origin, "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" } });
 
     if (url.pathname === "/health" && request.method === "GET") {
@@ -12,30 +17,46 @@ export default {
 
     if (url.pathname === "/" || url.pathname === "/admin") {
       return html(String.raw`<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>TBL-ADMIN · Kho Key</title>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TinhBatLuc · Key Control Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Kaushan+Script&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#090817;--panel:#17132b;--panel2:#211a3c;--ink:#f5efff;--mut:#b5a8d2;--line:#49366d;--a:#a855f7;--b:#6d5dfc;--good:#42e6a4;--bad:#ff668b}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#38205c 0,transparent 42%),radial-gradient(ellipse at 90% 70%,#171b51 0,transparent 40%),var(--bg);color:var(--ink);font:15px/1.55 'Be Vietnam Pro',system-ui;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.28;background-image:radial-gradient(#c7a2ff 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(#000,transparent 85%)}
-main{position:relative;max-width:760px;margin:auto;padding:25px 15px 45px}.hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 20px;border:1px solid #7652a5;border-radius:23px;background:linear-gradient(125deg,#24163eeb,#111027f2);box-shadow:0 15px 45px #0008,0 0 28px #9b5de533;margin-bottom:17px}
-.brand{font-weight:800;font-size:clamp(23px,7vw,34px);letter-spacing:1px;background:linear-gradient(90deg,#fff,#c9a5ff,#8e7bff);color:transparent;background-clip:text}.sub{font-size:12px;color:#c5b5e3;letter-spacing:1.2px}.wing{font-size:34px;filter:drop-shadow(0 0 12px #ad76ff)}
-.status{font-size:11px;border:1px solid #77569a;background:#281c40;padding:7px 11px;border-radius:99px;color:#d9c4ff;white-space:nowrap}
-.panel{border:1px solid #45315f;border-radius:20px;background:linear-gradient(145deg,#1a1530f5,#100e20f5);padding:17px;margin-bottom:14px;box-shadow:0 12px 34px #0005}
-label{display:block;color:#d8c9ef;font-size:13px;font-weight:600;margin:11px 0 7px}input,select,button{font:inherit}input,select{width:100%;border:1px solid #594477;border-radius:12px;padding:12px 13px;background:#0e0b1c;color:#fff;outline:none}input:focus,select:focus{border-color:#bd83ff;box-shadow:0 0 0 3px #a855f733}
-button{border:0;border-radius:12px;padding:11px 15px;color:white;background:linear-gradient(110deg,#7c3aed,#5b4bea);font-weight:700;cursor:pointer;transition:transform .18s,filter .2s;box-shadow:0 5px 18px #7c3aed35}button:active{transform:scale(.96)}button:disabled{opacity:.55;cursor:wait}.secondary{background:#302449;border:1px solid #5b4775;box-shadow:none}.danger{background:#4a1e39;border:1px solid #8a365d;box-shadow:none}
-.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.row button{flex:1}.connect{width:100%;margin-top:12px}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:14px}.stat{padding:14px 10px;text-align:center;border:1px solid #493566;border-radius:17px;background:linear-gradient(145deg,#21183b,#131024)}.stat b{display:block;font-size:27px;color:#e5caff;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:#b9a9d3}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;background:#100d20;border:1px solid #3e2d59;border-radius:15px;margin-bottom:13px}.tabs button{background:transparent;box-shadow:none;color:#bbaed0}.tabs button.on{background:linear-gradient(110deg,#7c3aed,#5b4bea);color:white}
-.view{display:none}.view.on{display:block;animation:appear .3s ease}.keylist{list-style:none;margin:12px 0 0;padding:0}.keyitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border:1px solid #403052;background:#171329;border-radius:13px;margin-bottom:8px}.keyitem code{font-size:13px;font-weight:700;overflow-wrap:anywhere;color:#e9d7ff}.keyitem small{display:block;color:#a99abb;font-size:11px;margin-top:4px}.keyitem.dead code{text-decoration:line-through;color:#ff829f}.keyactions{display:flex;gap:5px;flex-shrink:0}.keyactions button{padding:7px 10px;font-size:12px}.hint{color:#a99abb;font-size:12px;margin-top:8px}#connection{font-size:12px;color:#c4b3d8;margin-top:9px}#toast{position:fixed;z-index:5;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,150px);background:#eee5ff;color:#211432;border-radius:99px;padding:10px 17px;box-shadow:0 8px 30px #0008;transition:transform .3s;max-width:90%;text-align:center}#toast.on{transform:translate(-50%,0)}
-@keyframes appear{from{opacity:0;transform:translateY(12px)}}@media(max-width:420px){main{padding:16px 11px 35px}.hero{padding:15px}.panel{padding:14px}.keyitem{align-items:flex-start;flex-direction:column}.keyactions{width:100%}.keyactions button{flex:1}.stat b{font-size:23px}}
-</style></head><body><main>
-<header class="hero"><div><div class="brand">TBL-ADMIN</div><div class="sub">𝑻𝒊𝒏𝒉𝑩𝒂𝒕𝑳𝒖𝒄 · TRUNG TÂM QUẢN LÝ KEY</div></div><div class="wing">🪽</div></header>
-<section class="panel"><label for="adminToken">Mã quản trị ADMIN_TOKEN</label><input id="adminToken" type="password" autocomplete="current-password" placeholder="Nhập ADMIN_TOKEN"><div class="row"><button id="connect">Kết nối kho KEY</button><button id="disconnect" class="secondary">Ngắt kết nối</button></div><p id="connection">Chưa kết nối máy chủ.</p></section>
-<section class="stats"><div class="stat"><b id="sAll">0</b><span>Tổng số Key</span></div><div class="stat"><b id="sOn">0</b><span>Đang hoạt động</span></div><div class="stat"><b id="sOff">0</b><span>Đã thu hồi</span></div></section>
-<nav class="tabs"><button class="on" data-t="0">Tạo Key mới</button><button data-t="1">Kho Key</button></nav>
-<section class="view on panel"><label for="dur">Thời hạn (0 = không giới hạn)</label><input id="dur" type="number" min="0" value="1"><label for="unit">Đơn vị</label><select id="unit"><option value="minutes">Phút</option><option value="hours">Giờ</option><option value="days" selected>Ngày</option><option value="weeks">Tuần</option><option value="months">Tháng</option></select><label for="qty">Số lượng (tối đa 100)</label><input id="qty" type="number" min="1" max="100" value="3"><button class="connect" id="make">✦ Phát hành Key</button><p class="hint">KEY được tạo và lưu trực tiếp trong kho dữ liệu máy chủ.</p></section>
-<section class="view panel"><input id="find" placeholder="Tìm KEY hoặc người dùng"><div class="row"><button id="copyAll" class="secondary">Sao chép tất cả</button><button id="save" class="secondary">Tải danh sách .txt</button><button id="refresh" class="secondary">Làm mới</button></div><ul class="keylist" id="list"></ul></section>
+:root{color-scheme:dark;--bg:#090a10;--panel:#11131c;--panel2:#171923;--ink:#f5f3fa;--mut:#9296a8;--line:#292d3b;--purple:#a72df0;--pink:#d34cff;--green:#79d8ae}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% 20%,#25123a66,transparent 45%),radial-gradient(ellipse at 85% 55%,#101c3566,transparent 48%),var(--bg);color:var(--ink);font:16px/1.55 'Be Vietnam Pro',system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.22;background-image:linear-gradient(#25263555 1px,transparent 1px),linear-gradient(90deg,#25263555 1px,transparent 1px);background-size:58px 58px;mask-image:linear-gradient(#000,transparent 88%)}
+main{position:relative;max-width:860px;margin:auto;padding:24px 22px 48px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:24px 25px;border:2px solid #272a38;border-radius:34px;background:linear-gradient(115deg,#11131dF2,#0c0e17F5);box-shadow:0 12px 40px #0007;margin-bottom:48px}
+.brandline{display:flex;align-items:center;gap:24px;min-width:0}.brand-icon{width:90px;height:90px;flex:0 0 90px;display:grid;place-items:center;border:2px solid #45495d;border-radius:30px;background:linear-gradient(145deg,#272b3a,#11131d);font-size:42px;box-shadow:inset 0 0 25px #a45cff16}
+.brand{font: bold 29px 'Kaushan Script',cursive;color:#f5efff;white-space:nowrap}.sub{font-size:16px;letter-spacing:6px;color:#9298ac;margin-top:8px;line-height:1.5}
+.status{display:flex;align-items:center;gap:12px;border:2px solid #2c493f;border-radius:999px;padding:15px 21px;color:#b8e5d0;font-size:14px;font-weight:700;letter-spacing:3px;line-height:1.35;min-width:220px;justify-content:center}.status:before{content:"";width:12px;height:12px;border-radius:50%;background:#78d8ad;box-shadow:0 0 15px #78d8ad}
+.eyebrow{font-size:15px;font-weight:700;letter-spacing:7px;color:#a4a8ba;margin-bottom:16px}.heading{font-size:clamp(35px,7vw,54px);font-weight:900;letter-spacing:-2.5px;line-height:1.16;margin:0 0 14px}.intro{font-size:clamp(17px,3vw,23px);font-weight:500;color:#989cac;line-height:1.45;margin:0 0 40px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:42px}.stat{min-height:190px;padding:24px 22px;border:2px solid #292d3a;border-radius:34px;background:linear-gradient(145deg,#151720,#10121a);position:relative;overflow:hidden}.stat-top{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#999eaf;font-size:19px;font-weight:700;letter-spacing:1px;line-height:1.4}.stat-icon{width:49px;height:49px;display:grid;place-items:center;border:2px solid #373d50;border-radius:19px;color:#c5c8d4;font-size:22px;flex:0 0 49px}.stat b{display:block;font-size:43px;line-height:1;margin:26px 0 16px;font-weight:800}.stat small{color:#858b9f;font-size:14px;font-weight:600}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px;border:2px solid #292d3a;border-radius:36px;background:#11131c;margin-bottom:22px}.tabs button{min-height:135px;border:2px solid #9141c7;border-radius:20px;background:linear-gradient(135deg,#a82df0,#7924c7);color:white;font:700 25px 'Kaushan Script','Be Vietnam Pro',sans-serif;letter-spacing:1px;box-shadow:inset 0 0 18px #ed9bff55,0 0 20px #9d28dc22;cursor:pointer;padding:16px}.tabs button.secondary{background:repeating-linear-gradient(0deg,#25152f,#25152f 3px,#21142a 4px,#21142a 7px);color:#d8b4e9}.tabs button.on{filter:brightness(1.12);box-shadow:inset 0 0 18px #f5b5ff66,0 0 20px #ad3be755}.tabs button:active{transform:scale(.98)}
+.panel{border:2px solid #292d3a;border-radius:34px;background:linear-gradient(145deg,#141620f7,#10121af7);padding:34px 38px;margin-bottom:18px;box-shadow:0 14px 36px #0005}
+.panel h2{font-size:clamp(27px,5vw,38px);font-weight:900;letter-spacing:-1px;margin:0 0 10px}.panel .desc{font-size:19px;font-weight:500;color:#999eaf;margin:0 0 36px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:24px 20px}.field label{display:block;font-size:23px;font-weight:800;margin:0 0 18px;color:#d5d7e1}.field input,.field select{width:100%;height:112px;border:2px solid #42475b;border-radius:30px;padding:0 30px;background:#090b12;color:#fff;font:600 29px 'Be Vietnam Pro',sans-serif;outline:none}.field input:focus,.field select:focus{border-color:#bd55f2;box-shadow:0 0 0 4px #a72df033}.hint{font-size:17px;color:#858b9e;font-weight:500;margin:16px 3px 0;line-height:1.55}.field.qty{grid-column:1 / 2}
+.go{width:100%;min-height:84px;margin-top:34px;border:0;border-radius:18px;background:linear-gradient(105deg,#a52be9,#7e28d4);color:white;font-size:23px;font-weight:800;letter-spacing:.5px;box-shadow:0 8px 28px #9b29d84d;cursor:pointer}.go:disabled{opacity:.6}.view{display:none}.view.on{display:block;animation:fade .3s ease}
+.search{width:100%;height:58px;border:2px solid #3a3e50;border-radius:17px;padding:0 18px;background:#090b12;color:white;font:inherit}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.row button{border:1px solid #55406e;border-radius:12px;padding:12px 16px;background:#251a35;color:#e8d9f5;font-weight:700}
+.keylist{list-style:none;padding:0;margin:16px 0 0}.keyitem{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px;border:1px solid #393047;background:#171421;border-radius:16px;margin-bottom:9px}.keyitem code{font-size:14px;font-weight:800;overflow-wrap:anywhere;color:#ead8ff}.keyitem small{display:block;color:#a99abb;font-size:12px;margin-top:4px}.keyitem.dead code{text-decoration:line-through;color:#ff829f}.keyactions{display:flex;gap:7px;flex-shrink:0}.keyactions button{border:1px solid #59416d;border-radius:10px;padding:8px 11px;background:#30203f;color:#fff;font-size:12px}.keyactions button.danger{background:#4a1e39;border-color:#8a365d}
+#connection{font-size:12px;color:#a8adbf;margin:8px 2px 0}.connectbox{margin-top:-28px;margin-bottom:20px}.connectbox details{color:#8d93a7;font-size:12px}.connectbox summary{cursor:pointer}.connectbox input{width:100%;margin-top:9px;border:1px solid #41465a;border-radius:12px;padding:12px;background:#090b12;color:#fff}.connectbox button{margin-top:8px;padding:9px 14px;border:1px solid #514064;border-radius:10px;background:#282039;color:#fff;font-weight:700}
+#toast{position:fixed;z-index:5;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,150px);background:#eee5ff;color:#211432;border-radius:99px;padding:11px 18px;box-shadow:0 8px 30px #0008;transition:transform .3s;max-width:90%;text-align:center}#toast.on{transform:translate(-50%,0)}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}}
+@media(max-width:620px){main{padding:18px 12px 35px}.hero{padding:15px 14px;border-radius:28px;margin-bottom:36px}.brandline{gap:14px}.brand-icon{width:68px;height:68px;flex-basis:68px;border-radius:22px;font-size:34px}.brand{font-size:23px}.sub{font-size:11px;letter-spacing:3.5px}.status{min-width:0;padding:10px 12px;font-size:10px;letter-spacing:2px;gap:8px}.status:before{width:9px;height:9px}.eyebrow{font-size:11px;letter-spacing:4px;margin-bottom:13px}.intro{margin-bottom:30px}.stats{gap:8px;margin-bottom:28px}.stat{min-height:160px;padding:16px 12px;border-radius:25px}.stat-top{font-size:13px;letter-spacing:.5px}.stat-icon{width:40px;height:40px;flex-basis:40px;border-radius:15px;font-size:18px}.stat b{font-size:34px;margin:23px 0 12px}.stat small{font-size:11px}.tabs{gap:9px;padding:12px;border-radius:28px;margin-bottom:18px}.tabs button{min-height:105px;font-size:20px;padding:10px;border-radius:16px}.panel{padding:26px 22px;border-radius:28px}.panel .desc{font-size:16px;margin-bottom:28px}.formgrid{gap:20px 14px}.field label{font-size:17px;margin-bottom:13px}.field input,.field select{height:82px;border-radius:24px;padding:0 20px;font-size:23px}.hint{font-size:14px;margin-top:13px}.go{min-height:72px;font-size:19px;margin-top:28px}.keyitem{align-items:flex-start;flex-direction:column}.keyactions{width:100%}.keyactions button{flex:1}}
+@media(max-width:390px){.hero{gap:7px}.brandline{gap:9px}.brand-icon{width:58px;height:58px;flex-basis:58px;font-size:28px}.brand{font-size:19px}.sub{font-size:9px;letter-spacing:2.6px}.status{padding:9px;font-size:9px}.stat{padding:13px 9px}.stat-top{font-size:11px}.stat-icon{width:34px;height:34px;flex-basis:34px}.stat b{font-size:29px}.stat small{font-size:10px}.field input,.field select{font-size:20px}}
+</style>
+</head>
+<body><main>
+<header class="hero"><div class="brandline"><div class="brand-icon">🪽</div><div><div class="brand">TinhBatLuc</div><div class="sub">TBL · KEY CONTROL<br>CENTER</div></div></div><div class="status">ADMIN<br>SYSTEM</div></header>
+<div class="eyebrow">PRIVATE MANAGEMENT CONSOLE</div>
+<h1 class="heading">Quản lý kho Key</h1>
+<p class="intro">Tạo mã truy cập, theo dõi trạng thái và quản lý Key của hệ thống.</p>
+<section class="stats"><div class="stat"><div class="stat-top"><span>TỔNG SỐ<br>KEY</span><span class="stat-icon">▤</span></div><b id="sAll">—</b><small>Tất cả mã trong kho</small></div><div class="stat"><div class="stat-top"><span>ĐANG HOẠT<br>ĐỘNG</span><span class="stat-icon">✓</span></div><b id="sOn">—</b><small>Key có thể xác thực</small></div><div class="stat"><div class="stat-top"><span>ĐÃ THU HỒI</span><span class="stat-icon">⌁</span></div><b id="sOff">—</b><small>Key đã bị vô hiệu hóa</small></div></section>
+<nav class="tabs"><button class="on" data-t="0">⚡　Tạo Key Mới</button><button class="secondary" data-t="1">⚡　Kho Lưu Trữ<br>Key</button></nav>
+<section class="view on panel"><h2>Tạo mã truy cập</h2><p class="desc">Thiết lập thời hạn và số lượng Key cần phát hành.</p><div class="formgrid"><div class="field"><label for="dur">Thời hạn</label><input id="dur" type="number" min="0" value="1"><p class="hint">Nhập 0 để tạo Key không giới hạn.</p></div><div class="field"><label for="unit">Đơn vị thời hạn</label><select id="unit"><option value="minutes">Phút</option><option value="hours">Giờ</option><option value="days" selected>Ngày</option><option value="weeks">Tuần</option><option value="months">Tháng</option></select><p class="hint">Chọn phút, giờ, ngày, tuần hoặc tháng.</p></div><div class="field qty"><label for="qty">Số lượng cần tạo</label><input id="qty" type="number" min="1" max="100" value="1"><p class="hint">Tối đa 100 Key mỗi lần tạo.</p></div></div><button class="go" id="make">⚡　TẠO KEY TRUY CẬP</button></section>
+<section class="view panel"><input class="search" id="find" placeholder="Tìm KEY hoặc người dùng"><div class="row"><button id="copyAll">Sao chép tất cả</button><button id="save">Tải danh sách .txt</button><button id="refresh">Làm mới</button></div><ul class="keylist" id="list"></ul></section>
+<section class="connectbox"><details><summary>Cấu hình kết nối quản trị</summary><input id="adminToken" type="password" autocomplete="current-password" placeholder="Nhập ADMIN_TOKEN"><div class="row"><button id="connect">Kết nối kho KEY</button><button id="disconnect">Ngắt kết nối</button></div><p id="connection">Chưa kết nối máy chủ.</p></details></section>
 </main><div id="toast" role="status"></div>
 <script>
 const $=s=>document.querySelector(s);let keys=[],connected=false,toastTimer;
@@ -57,9 +78,10 @@ $('#make').onclick=async()=>{if(!connected)return toast('Hãy kết nối kho KE
 async function revoke(id,key){if(!confirm('Thu hồi KEY '+key+' trên máy chủ?'))return;try{await api('/api/admin/revoke',{id});await refresh();toast('Đã thu hồi KEY')}catch(e){toast('Không thu hồi được: '+e.message)}}
 $('#find').oninput=render;$('#refresh').onclick=()=>refresh().then(()=>toast('Đã làm mới')).catch(e=>toast(e.message));$('#copyAll').onclick=()=>copy(keys.filter(active).map(k=>k.key).join('\n'));
 $('#save').onclick=()=>{const rows=keys.map(k=>k.key+' | '+(k.revoked?'Đã thu hồi':active(k)?'Đang hoạt động':'Đã hết hạn')+' | '+(k.expiresAt?new Date(k.expiresAt).toLocaleString('vi-VN'):'Không giới hạn'));const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/plain;charset=utf-8'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='tinhbatluc-keys.txt';a.click();URL.revokeObjectURL(u);toast('Đã tải danh sách KEY')};
-function tab(n){document.querySelectorAll('.tabs button').forEach((b,i)=>b.classList.toggle('on',i===n));document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n))}
+function tab(n){document.querySelectorAll('.tabs button').forEach((b,i)=>{b.classList.toggle('on',i===n);b.classList.toggle('secondary',i!==n)});document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n))}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab(Number(b.dataset.t));render()});
 </script></body></html>`);
+
     }
 
     if (!url.pathname.startsWith("/api/admin/")) return new Response("Not found", { status: 404 });
@@ -77,8 +99,22 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab(Number(b
       if (!user || !Object.prototype.hasOwnProperty.call(factors, unit) || !Number.isInteger(duration) || duration < 0 || duration > limits[unit]) return json({ error: "Tên người dùng hoặc thời hạn không hợp lệ." }, 400);
       const durationMs = duration * factors[unit];
       const durationDays = durationMs / 86400000;
-      const bytes = crypto.getRandomValues(new Uint8Array(20));
-      const key = "TinhBatLuc-App-" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("").slice(0, 5).toLowerCase();
+      // Generate the required KEY - APP - XXX-XXX - VIP format.
+      // Check KV before writing so a random collision never overwrites an existing key.
+      // Canonical key format used by the admin page: KEY - APP - XXX-XXX - VIP.
+      // Generate each group independently and check KV before issuing the key.
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const makePart = () => {
+        const bytes = crypto.getRandomValues(new Uint8Array(3));
+        return Array.from(bytes, byte => alphabet[byte % alphabet.length]).join("");
+      };
+      let key = "";
+      for (let attempt = 0; attempt < 20; attempt++) {
+        key = "KEY - APP - " + makePart() + "-" + makePart() + " - VIP";
+        if (!(await env.TBL_ADMIN.get("key:" + key))) break;
+        key = "";
+      }
+      if (!key) return json({ error: "Không thể tạo mã KEY duy nhất, vui lòng thử lại." }, 503);
       const id = crypto.randomUUID();
       const item = { id, key, user, revoked: false, createdAt: Date.now(), duration, durationUnit: unit, durationMs, durationDays, activatedAt: null, expiresAt: null, deviceId: null };
       await env.TBL_ADMIN.put("key:" + key, JSON.stringify(item));

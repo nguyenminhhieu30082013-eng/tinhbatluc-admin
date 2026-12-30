@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TBL-ADMIN · Kho Key</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9edfb;--card:#fff;--ink:#171a3a;--mut:#5c628a;--line:#cfd5f0;--a:#4b3df5;--b:#00a7c4;--gold:#d99a12;--bad:#d9365e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121438;--card:#1b1e4d;--ink:#eef0ff;--mut:#a5abda;--line:#34386f;--a:#8e83ff;--b:#35d6ee;--gold:#ffc74d;--bad:#ff6b8c}}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.6 'Be Vietnam Pro',system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow-x:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+main{position:relative;z-index:1;max-width:760px;margin:auto;padding:28px 16px}
+header{display:flex;gap:14px;align-items:center;margin-bottom:24px}
+h1{font-size:clamp(28px,8vw,44px);font-weight:800;line-height:1.15;background:linear-gradient(90deg,var(--a),var(--b),var(--gold),var(--a));background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 7s linear infinite}
+p{color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;animation:rise .6s both}
+.stats .box:nth-child(2){animation-delay:.1s}.stats .box:nth-child(3){animation-delay:.2s}
+.stats b{display:block;font-size:30px;font-variant-numeric:tabular-nums}
+.stats span{font-size:12px;color:var(--mut)}
+nav{display:grid;grid-template-columns:1fr 1fr;position:relative;background:var(--card);border-radius:14px;padding:4px;margin-bottom:14px}
+nav i{position:absolute;inset:4px auto 4px 4px;width:calc(50% - 4px);background:var(--a);border-radius:11px;transition:transform .45s cubic-bezier(.3,1.5,.5,1)}
+nav button{position:relative;background:none;color:var(--ink)}
+nav button.on{color:var(--card)}
+button,input,select{font:inherit;border-radius:11px;border:1px solid transparent;padding:11px 14px}
+button{cursor:pointer;font-weight:700;background:var(--line);color:var(--ink);overflow:hidden;position:relative;transition:transform .15s}
+button:active{transform:scale(.95)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold)}
+input,select{width:100%;background:var(--bg);color:var(--ink);border-color:var(--line)}
+label{display:block;font-weight:500;margin-top:12px}
+.go{width:100%;margin-top:18px}
+.ripple{position:absolute;width:20px;height:20px;border-radius:50%;background:#fff8;transform:translate(-50%,-50%);animation:rip .6s forwards;pointer-events:none}
+.view{display:none}.view.on{display:block;animation:rise .4s both}
+ul{list-style:none;padding:0;margin-top:12px}
+li{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;animation:drop .45s both}
+li code{font-size:13px;word-break:break-all;font-weight:700}
+li small{display:block;color:var(--mut)}
+li.dead code{text-decoration:line-through;color:var(--bad)}
+li.out{animation:out .4s forwards}
+li div:last-child{display:flex;gap:6px;flex-shrink:0}
+li button{padding:6px 10px;font-size:13px}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#toast{position:fixed;z-index:3;left:50%;bottom:0;margin-bottom:calc(20px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;transform:translate(-50%,200px);transition:transform .4s cubic-bezier(.3,1.5,.5,1);white-space:nowrap}
+#toast.on{transform:translate(-50%,0)}
+@keyframes flow{to{background-position:300%}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes drop{from{opacity:0;transform:translateX(-30px) scale(.96)}}
+@keyframes out{to{opacity:0;transform:translateX(80px)}}
+@keyframes shine{60%,100%{left:120%}}
+@keyframes rip{to{width:500px;height:500px;opacity:0}}
+header{display:block;text-align:center}
+.brand{display:flex;justify-content:center;align-items:center;gap:8px;padding:12px 0}
+.wing{font-size:clamp(30px,9vw,46px);line-height:1}
+button,nav,nav i{border-radius:999px}
+button{border:0;padding:11px 20px;background:color-mix(in srgb,var(--a) 13%,var(--card));color:var(--ink);font-weight:500;transition:transform .15s,filter .2s}
+button:hover{filter:brightness(1.08)}
+button:active{transform:scale(.96)}
+li button{padding:5px 14px}
+nav button{background:none}
+.go{padding:15px;background:var(--a);color:var(--card);font-weight:700}
+.go::after{display:none}
+body{font-size:17px}
+label,input,select,button{font-size:17px}
+li code{font-size:15px}
+li small,.stats span{font-size:14px}
+li button{font-size:15px}
+button::before{content:"";position:absolute;top:0;bottom:0;left:-50px;width:30px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--b) 55%,transparent),transparent);transform:skewX(-20deg);animation:sweep 3.2s ease-in-out infinite;pointer-events:none}
+button:hover{transform:translateY(-3px);box-shadow:0 8px 20px color-mix(in srgb,var(--a) 35%,transparent)}
+button:active{transform:scale(.93)}
+.ripple{background:currentColor;opacity:.35}
+.go{font-size:19px;animation:breathe 2.2s ease-in-out infinite}
+nav button:hover{box-shadow:none}
+@keyframes sweep{55%,100%{left:calc(100% + 50px)}}
+@keyframes breathe{50%{transform:scale(1.025);box-shadow:0 0 24px var(--a)}}
+h1 .ch{display:inline-block}
+.brand h1{animation:flow 7s linear infinite,pop .8s cubic-bezier(.2,1.6,.4,1) both}
+.stats .box{transition:transform .2s}
+.stats b.bump{animation:bump .6s}
+.spark{position:fixed;z-index:4;width:8px;height:8px;border-radius:50%;pointer-events:none}
+.go.busy{pointer-events:none;filter:saturate(1.6)}
+.go.busy::after{display:inline-block;position:static;content:"";width:16px;height:16px;margin-left:10px;vertical-align:-3px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;background:none;transform:none;animation:spin .6s linear infinite}
+@keyframes pop{from{opacity:0;transform:scale(.6)}}
+@keyframes bump{40%{transform:scale(1.35);color:var(--a)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dot{display:inline-block;margin-right:6px;border-radius:50%;animation:ping 1.4s infinite}
+@keyframes ping{0%{transform:scale(.85);box-shadow:0 0 0 0 #3ddc84}60%{transform:scale(1.2)}100%{transform:scale(.85);box-shadow:0 0 0 14px #3ddc8400}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}canvas{display:none}}
+body::before,body::after{content:"";position:fixed;width:75vmax;height:75vmax;border-radius:50%;pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--a) 40%,transparent),transparent 68%);top:-30vmax;left:-25vmax;animation:aurora 9s ease-in-out infinite alternate}
+body::after{background:radial-gradient(circle,color-mix(in srgb,var(--b) 40%,transparent),transparent 68%);top:auto;left:auto;bottom:-30vmax;right:-25vmax;animation-delay:-5s}
+@keyframes aurora{to{transform:translate(18vw,14vh) scale(1.3)}}
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+.box{border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(from var(--ang),var(--line) 60%,var(--a),var(--b),var(--gold),var(--line)) border-box}
+.stats .box,.view.on{animation:rise .6s backwards,orbit 4s linear infinite}
+@keyframes orbit{to{--ang:360deg}}
+input,select{transition:transform .25s,box-shadow .25s}
+input:focus,select:focus{transform:scale(1.02);box-shadow:0 0 22px color-mix(in srgb,var(--b) 70%,transparent)}
+label{animation:drop .6s backwards}
+label:nth-of-type(2){animation-delay:.12s}label:nth-of-type(3){animation-delay:.24s}
+@media(prefers-reduced-motion:reduce){body::before,body::after{display:none}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<main>
+<header><div class="brand"><h1>TinhBatLuc</h1><span class="wing" aria-hidden="true">🪽</span></div><p>Trung tâm quản lý Key (bản xem thử, dữ liệu giả)</p></header>
+<section class="stats">
+<div class="box"><b id="sAll">0</b><span>Tổng số Key</span></div>
+<div class="box"><b id="sOn">0</b><span>Đang hoạt động</span></div>
+<div class="box"><b id="sOff">0</b><span>Đã thu hồi</span></div>
+</section>
+<nav><i id="pill"></i><button class="on" data-t="0">Tạo Key mới</button><button data-t="1">Kho Key</button></nav>
+<section class="view on box">
+<label>Thời hạn (0 = không giới hạn)<input id="dur" type="number" min="0" value="1"></label>
+<label>Đơn vị<select id="unit"><option>Phút</option><option>Giờ</option><option selected>Ngày</option><option>Tuần</option><option>Tháng</option></select></label>
+<label>Số lượng (tối đa 100)<input id="qty" type="number" min="1" max="100" value="3"></label>
+<button class="go" id="make"><span class="dot" aria-hidden="true">🟢</span> Phát hành Key</button>
+</section>
+<section class="view">
+<input id="find" placeholder="Tìm Key" aria-label="Tìm Key">
+<div class="row"><button id="copyAll">Sao chép tất cả</button><button id="save">Tải danh sách .txt</button></div>
+<ul id="list"></ul>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const CH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rnd=()=>CH[crypto.getRandomValues(new Uint8Array(1))[0]%32];
+const newKey=()=>'TBL-'+[0,1,2].map(()=>Array.from({length:4},rnd).join('')).join('-');
+/* Thay mảng này và các thao tác bên dưới bằng API thật của bạn */
+let keys=[0,1,2].map(i=>({k:newKey(),t:'7 Ngày',on:i<2}));
+let tm;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tm);tm=setTimeout(()=>t.classList.remove('on'),1800)};
+function count(el,to){const from=+el.textContent,s=performance.now();(function f(n){const p=calm?1:Math.min((n-s)/600,1);el.textContent=Math.round(from+(to-from)*p);if(p<1)requestAnimationFrame(f)})(s)}
+function stats(){const on=keys.filter(x=>x.on).length;count($('#sAll'),keys.length);count($('#sOn'),on);count($('#sOff'),keys.length-on)}
+function scramble(el,text){if(calm)return el.textContent=text;let i=0;const id=setInterval(()=>{el.textContent=[...text].map((c,j)=>j<i||c==='-'?c:rnd()).join('');if(i++>text.length)clearInterval(id)},35)}
+const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('Đã sao chép'),()=>toast('Không sao chép được'));
+function btn(txt,fn){const b=document.createElement('button');b.textContent=txt;b.onclick=fn;return b}
+function render(fresh=0){
+const q=$('#find').value.toUpperCase(),ul=$('#list');ul.textContent='';
+keys.filter(x=>x.k.includes(q)).forEach((x,i)=>{
+const li=document.createElement('li'),a=document.createElement('div'),b=document.createElement('div'),c=document.createElement('code'),s=document.createElement('small');
+li.className=x.on?'':'dead';li.style.animationDelay=Math.min(i*60,600)+'ms';
+s.textContent=x.t+' • '+(x.on?'Đang hoạt động':'Đã thu hồi');a.append(c,s);
+b.append(btn('Chép',()=>copy(x.k)));
+if(x.on)b.append(btn('Thu hồi',()=>{li.classList.add('out');setTimeout(()=>{x.on=false;stats();render();toast('Đã thu hồi Key')},400)}));
+li.append(a,b);ul.append(li);
+i<fresh?scramble(c,x.k):c.textContent=x.k});
+if(!ul.children.length)ul.textContent='Không có Key phù hợp.'}
+function tab(n){$('#pill').style.transform=`translateX(${n*100}%)`;document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===n));document.querySelectorAll('.view').forEach((v,i)=>v.classList.toggle('on',i===n))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab(+b.dataset.t);render()});
+$('#make').onclick=()=>{const n=Math.min(100,Math.max(1,parseInt($('#qty').value)||1)),d=Math.max(0,parseInt($('#dur').value)||0);
+const t=d?d+' '+$('#unit').value:'Không giới hạn';
+keys.unshift(...Array.from({length:n},()=>({k:newKey(),t,on:true})));$('#find').value='';stats();tab(1);render(n);toast(`Đã phát hành ${n} Key`)};
+$('#find').oninput=()=>render();
+$('#copyAll').onclick=()=>copy(keys.map(x=>x.k).join('\n'));
+$('#save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([keys.map(x=>x.k).join('\n')]));a.download='tbl-keys.txt';a.click()};
+addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const r=b.getBoundingClientRect(),s=document.createElement('span');s.className='ripple';s.style.left=e.clientX-r.left+'px';s.style.top=e.clientY-r.top+'px';b.append(s);setTimeout(()=>s.remove(),600)});
+const cv=$('#sky'),g=cv.getContext('2d'),dots=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*3+1,v:Math.random()*.0008+.0003}));
+function sky(){cv.width=innerWidth;cv.height=innerHeight;g.fillStyle=getComputedStyle(document.body).getPropertyValue('--a');g.globalAlpha=.3;
+dots.forEach(d=>{d.y=(d.y-d.v+1)%1;g.beginPath();g.arc(d.x*cv.width+Math.sin(d.y*20)*12,d.y*cv.height,d.r,0,7);g.fill()});if(!calm)requestAnimationFrame(sky)}
+sky();stats();render();
+/* pháo sáng */
+function burst(el){if(calm)return;const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+for(let i=0;i<36;i++){const d=document.createElement('i'),a=i/36*7,l=60+Math.random()*130;d.className='spark';d.style.left=x+'px';d.style.top=y+'px';d.style.background=['var(--a)','var(--b)','var(--gold)'][i%3];document.body.append(d);
+d.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*l}px,${Math.sin(a)*l+40}px) scale(0)`,opacity:0}],{duration:900,easing:'cubic-bezier(.1,.8,.3,1)'}).onfinish=()=>d.remove()}}
+const go=$('#make'),issue=go.onclick;
+go.onclick=()=>{if(calm)return issue();go.classList.add('busy');setTimeout(()=>{go.classList.remove('busy');burst(go);issue();document.querySelectorAll('.stats b').forEach(b=>{b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')})},700)};
+/* khung nghiêng theo tay */
+document.querySelectorAll('.stats .box').forEach(c=>{c.style.animationFillMode='backwards';c.onpointermove=e=>{if(calm)return;const r=c.getBoundingClientRect();c.style.transform=`perspective(400px) rotateY(${(e.clientX-r.left-r.width/2)/4}deg) rotateX(${(r.height/2-e.clientY+r.top)/4}deg)`};c.onpointerleave=c.onpointerup=()=>c.style.transform=''});
+
+
+/* vệt sáng theo ngón tay + sóng khi chạm */
+let last=0;
+function fx(x,y,size,time){if(calm)return;const d=document.createElement('i');d.className='spark';d.style.left=x-4+'px';d.style.top=y-4+'px';d.style.background=['var(--a)','var(--b)','var(--gold)'][Math.random()*3|0];document.body.append(d);
+d.animate([{opacity:.9,transform:'none'},{opacity:0,transform:`translateY(24px) scale(${size})`}],{duration:time,easing:'ease-out'}).onfinish=()=>d.remove()}
+addEventListener('pointermove',e=>{if(e.timeStamp-last>35){last=e.timeStamp;fx(e.clientX,e.clientY,.1,600)}});
+addEventListener('pointerdown',e=>fx(e.clientX,e.clientY,9,500));
+</script>
+</body>
+</html>

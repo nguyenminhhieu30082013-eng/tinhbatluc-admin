@@ -82,14 +82,14 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab(Number(b
       if (!user || !Object.prototype.hasOwnProperty.call(factors, unit) || !Number.isInteger(duration) || duration < 0 || duration > limits[unit]) return json({ error: "Tên người dùng hoặc thời hạn không hợp lệ." }, 400);
       const durationMs = duration * factors[unit];
       const durationDays = durationMs / 86400000;
-      // Generate the required KEY - APP - XXX-XXX - VIP format.
+      // Use the exact key prefix expected by the SASUKE verifier.
       // Check KV before writing so a random collision never overwrites an existing key.
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let key = "";
-      for (let attempt = 0; attempt < 10; attempt++) {
-        const bytes = crypto.getRandomValues(new Uint8Array(6));
-        const part = start => Array.from(bytes.slice(start, start + 3), b => alphabet[b % alphabet.length]).join("");
-        key = "KEY - APP - " + part(0) + "-" + part(3) + " - VIP";
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const bytes = crypto.getRandomValues(new Uint8Array(5));
+        const suffix = Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
+        key = "TinhBatLuc-App-" + suffix;
         if (!(await env.TBL_ADMIN.get("key:" + key))) break;
         key = "";
       }
